@@ -23,7 +23,7 @@ async function openPractice(ticket) {
   status.textContent = '正在加载二十四式 3D 跟练…';
   let payload;
   try {
-    const response = await fetch('./practice.bin?v=2', { signal: AbortSignal.timeout(90000) });
+    const response = await fetch('./practice.bin?v=3', { signal: AbortSignal.timeout(90000) });
     if (!response.ok) throw new Error('Unable to fetch practice package.');
     payload = new Uint8Array(await response.arrayBuffer());
   } catch {
