@@ -13,7 +13,7 @@ function decodeKey(ticket) {
 
 async function openPractice(ticket) {
   if (!/^[A-Za-z0-9_-]{43}$/.test(ticket)) {
-    status.textContent = '邀请链接不完整，请用社团发给你的原链接打开。';
+    status.textContent = '链接不完整，请核对后再打开。';
     return;
   }
   if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
@@ -21,9 +21,15 @@ async function openPractice(ticket) {
     return;
   }
   status.textContent = '正在加载二十四式 3D 跟练…';
+  const rawKey = decodeKey(ticket);
   let payload;
   try {
-    const response = await fetch('./practice.bin?v=3', { signal: AbortSignal.timeout(90000) });
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', rawKey));
+    const fingerprint = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+    const asset = fingerprint === 'f6108f9248f9a251be37b235cfc84f9b140759c820f138db88f94c5daf6b25e7'
+      ? './practice-final.bin?v=4'
+      : './practice.bin?v=3';
+    const response = await fetch(asset, { signal: AbortSignal.timeout(90000) });
     if (!response.ok) throw new Error('Unable to fetch practice package.');
     payload = new Uint8Array(await response.arrayBuffer());
   } catch {
@@ -32,12 +38,12 @@ async function openPractice(ticket) {
   }
   let html;
   try {
-    const key = await crypto.subtle.importKey('raw', decodeKey(ticket), 'AES-GCM', false, ['decrypt']);
+    const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
     const gzip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: payload.subarray(0, 12) }, key, payload.subarray(12));
     const stream = new Blob([gzip]).stream().pipeThrough(new DecompressionStream('gzip'));
     html = await new Response(stream).text();
   } catch {
-    status.textContent = '邀请链接无效或已更新，请向社团获取最新链接。';
+    status.textContent = '这个链接打不开，请核对链接是否完整。';
     return;
   }
   try { sessionStorage.setItem(sessionKey, ticket); } catch {}
