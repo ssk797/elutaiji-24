@@ -53,7 +53,7 @@ async function openPractice(ticket) {
     status.textContent = '当前浏览器无法打开 3D 跟练，请换用新版浏览器。';
     return;
   }
-  status.textContent = '正在加载二十四式 3D 跟练…';
+  status.textContent = '正在加载掌上太极…';
   let key;
   let perLesson;
   let payload;
@@ -64,7 +64,7 @@ async function openPractice(ticket) {
     perLesson = fingerprint === 'f6108f9248f9a251be37b235cfc84f9b140759c820f138db88f94c5daf6b25e7';
     key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
     if (perLesson) status.textContent = '正在加载起势…';
-    payload = await download(perLesson ? './practice-start-v12.bin' : './practice.bin?v=3');
+    payload = await download(perLesson ? './practice-start-v21.bin' : './practice.bin?v=3');
   } catch {
     status.textContent = '加载失败。请检查网络后刷新页面。';
     return;
@@ -82,7 +82,7 @@ async function openPractice(ticket) {
     window.taichiLoadLesson = async (form, { onProgress, signal } = {}) => {
       if (!Number.isInteger(form) || form < 2 || form > 24) throw new RangeError('Unknown Tai Chi form');
       const name = String(form).padStart(2, '0');
-      const payload = await download('./motion-v12/' + name + '.bin', { onProgress, signal });
+      const payload = await download('./motion-v21/' + name + '.bin', { onProgress, signal });
       if (signal?.aborted) throw new DOMException('The download was cancelled', 'AbortError');
       const motion = await decrypt(payload, key);
       if (signal?.aborted) throw new DOMException('The download was cancelled', 'AbortError');
